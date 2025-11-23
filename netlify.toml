@@ -1,7 +1,3 @@
 [build]
-  command = "bash build_scripts/install_flutter.sh && flutter build web"
+  command = "docker build -t flutter-taskpath . && docker run flutter-taskpath"
   publish = "build/web"
-
-[build.environment]
-  FLUTTER_VERSION = "3.24.1"
-  PUB_CACHE = "/opt/buildhome/.pub-cache"
