@@ -7,7 +7,7 @@ class ApiService {
   final Dio _dio;
   final String baseUrl;
 
-  ApiService({Dio? dio, this.baseUrl = "http://192.168.1.8:4201"})
+  ApiService({Dio? dio, this.baseUrl = "https://taskpathbackend.onrender.com"})
       : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 20)));
 
   Future<List<Map<String, dynamic>>> fetchProgramas() async {
