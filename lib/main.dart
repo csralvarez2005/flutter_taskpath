@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_taskpath/services/estudiante_service.dart'; // Importa el servicio
 
-import 'package:flutter_taskpath/providers/estudiante_provider.dart';
-import 'package:flutter_taskpath/services/api_service.dart';
-import 'package:flutter_taskpath/ui/estudiante_form.dart';
+import 'package:flutter_taskpath/vistas/estudiante_provider.dart'; // Importa el EstudianteProvider
+import 'package:provider/provider.dart'; // Para el manejo del estado
 
 void main() {
   runApp(const MyApp());
@@ -16,8 +15,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Proveedor para gestionar el estado del Estudiante
         ChangeNotifierProvider(
-          create: (_) => EstudianteProvider(),
+          create: (_) => EstudianteProvider(apiService: ApiService()), // Pasamos el ApiService al proveedor
         ),
       ],
       child: MaterialApp(
@@ -26,9 +26,7 @@ class MyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
           useMaterial3: true,
         ),
-        home: EstudianteForm(
-          api: ApiService(),   // ✅ AQUÍ ENVÍAS EL PARÁMETRO REQUERIDO
-        ),
+        home: EstudianteForm(), // Aquí se inicializa el formulario
       ),
     );
   }

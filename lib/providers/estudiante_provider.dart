@@ -1,58 +1,52 @@
-import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_taskpath/models/estudiante_request.dart';
+import 'package:flutter_taskpath/model/estudiante_model.dart';
+import 'package:flutter_taskpath/services/estudiante_service.dart' as estudianteService;
+
 
 class EstudianteProvider extends ChangeNotifier {
-  final Dio _dio = Dio(
-    BaseOptions(
-      baseUrl: "http://192.168.1.15:4201", // tu backend
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
-    ),
-  );
+  final estudianteService.ApiService apiService;
 
-  bool _loading = false;
-  bool get loading => _loading;
+  EstudianteProvider({required this.apiService});
 
-  /// 🔹 Crear estudiante (multipart)
-  Future<Response> crearEstudiante(
-    EstudianteRequest estudiante, {
-    String? imagenPath,
-    String? curriculoPath,
-  }) async {
+  // Método para crear estudiante
+  Future<void> crearEstudiante(
+    EstudianteModel estudiante,
+    File? imagen,
+    File? curriculo,
+  ) async {
     try {
-      _loading = true;
-      notifyListeners();
+      // Validar duplicados: Documento y Correo
+      if (await _validarDuplicados(estudiante.documento ?? '', estudiante.correo ?? '')) {
+        throw Exception('El documento o correo ya están registrados');
+      }
 
-      // Convertimos el DTO a JSON string
-      final estudianteJson = jsonEncode(estudiante.toJson());
-
-      final formData = FormData.fromMap({
-        "estudiante": estudianteJson, // <- Spring lo recibe con @RequestPart
-
-        if (imagenPath != null)
-          "imagen": await MultipartFile.fromFile(imagenPath),
-
-        if (curriculoPath != null)
-          "curriculo": await MultipartFile.fromFile(curriculoPath),
-      });
-
-      final response = await _dio.post(
-        "/estudiantes",
-        data: formData,
-        options: Options(
-          contentType: "multipart/form-data",
-        ),
+      // Crear estudiante enviando los datos al backend
+      var response = await apiService.crearEstudiante(
+        estudiante,
+        imagen,
+        curriculo,
       );
 
-      return response;
-    } on DioException catch (e) {
-      // Pasamos el error a la UI
-      throw e;
-    } finally {
-      _loading = false;
-      notifyListeners();
+      if (response.success) {
+        // Procesar la respuesta si el estudiante fue creado exitosamente
+        notifyListeners(); // Notificar a la UI para actualizar
+      } else {
+        throw Exception('Error al crear el estudiante: ${response.message}');
+      }
+    } catch (e) {
+      throw Exception('Error al crear estudiante: $e');
+    }
+  }
+
+  // Método privado para validar duplicados
+  Future<bool> _validarDuplicados(String documento, String correo) async {
+    try {
+      bool existe = await apiService.validarDocumentoCorreo(documento, correo);
+      return existe;
+    } catch (e) {
+      print("Error al verificar duplicados: $e");
+      return false; // Si la validación falla, asumimos que no está duplicado
     }
   }
 }
